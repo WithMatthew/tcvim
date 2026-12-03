@@ -100,11 +100,29 @@ return {
     opts = { ensure_installed = { "hlsl", "glsl" } },
   },
   {
+    -- blink.cmp already shows signature help; noice would open a second, full-doc popup.
+    "folke/noice.nvim",
+    opts = {
+      lsp = { signature = { auto_open = { enabled = false } } },
+      -- Manual hover (K) stays available but should not cover the whole window.
+      views = { hover = { size = { max_height = 15, max_width = 80 } } },
+    },
+  },
+  {
     "saghen/blink.cmp",
     opts = {
-      signature = { enabled = true },
+      -- Compact signature: parameter list only, docs are one hover (K) away. <C-k> toggles it.
+      signature = {
+        enabled = true,
+        window = { show_documentation = false, max_height = 4, max_width = 80 },
+      },
       completion = {
-        documentation = { auto_show = true, auto_show_delay_ms = 250 },
+        -- <C-space> toggles the docs, <C-b>/<C-f> scroll them.
+        documentation = {
+          auto_show = true,
+          auto_show_delay_ms = 250,
+          window = { max_height = 12, max_width = 60, desired_min_height = 6 },
+        },
       },
     },
   },
