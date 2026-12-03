@@ -1,5 +1,11 @@
 local portable = require("config.portable")
 
+-- Neovim has already resolved the .editorconfig sections for this buffer.
+local function has_editorconfig_indent(buf)
+  local rules = vim.b[buf].editorconfig
+  return type(rules) == "table" and (rules.indent_size or rules.indent_style or rules.tab_width)
+end
+
 return {
   {
     "neovim/nvim-lspconfig",
@@ -88,9 +94,35 @@ return {
         cmake = { "cmake_format" },
       },
       formatters = {
+        cmake_format = {
+          -- cmake-format reads stdin and searches for its config from its working directory.
+          cwd = function(_, ctx)
+            return ctx.dirname
+          end,
+          append_args = function(_, ctx)
+            if not has_editorconfig_indent(ctx.buf) then
+              return {}
+            end
+            local opt = vim.bo[ctx.buf]
+            -- cmake-format uses a single width for indentation and literal tabs.
+            local use_tabs = not opt.expandtab and opt.tabstop == ctx.shiftwidth
+            return { "--tab-size", tostring(ctx.shiftwidth), "--use-tabchars", tostring(use_tabs) }
+          end,
+        },
         ["clang-format"] = {
           command = portable.msys("clang-format.exe"),
-          prepend_args = { "--style=file", "--fallback-style=Google" },
+          prepend_args = function(_, ctx)
+            local style = "file"
+            if has_editorconfig_indent(ctx.buf) then
+              local opt = vim.bo[ctx.buf]
+              style = ("{BasedOnStyle: InheritParentConfig, IndentWidth: %d, TabWidth: %d, UseTab: %s}"):format(
+                ctx.shiftwidth,
+                opt.tabstop,
+                opt.expandtab and "Never" or "ForIndentation"
+              )
+            end
+            return { "--style=" .. style, "--fallback-style=Google" }
+          end,
         },
       },
     },

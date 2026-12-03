@@ -10,6 +10,10 @@ vim.g.lazyvim_python_ruff = "ruff"
 vim.opt.number = true
 vim.opt.relativenumber = false
 
+-- Wrap long lines at word boundaries to fit the window.
+vim.opt.wrap = true
+vim.opt.linebreak = true
+
 vim.filetype.add({
   extension = {
     hlsl = "hlsl",
